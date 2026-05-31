@@ -11,7 +11,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // Hero canvas — MUST be declared before preloadFrames() is called
     const canvas = document.getElementById("hero-canvas");
     let ctx = null;
-    if (canvas) ctx = canvas.getContext("2d");
+    if (canvas) {
+        ctx = canvas.getContext("2d");
+        if (ctx) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+        }
+    }
 
     const loaderElement = document.getElementById("showroom-loader");
     const loaderFill    = document.querySelector(".hero-loader-fill");
@@ -83,26 +89,24 @@ document.addEventListener("DOMContentLoaded", () => {
                     loaderFill.style.width = `${(loadedCount / TOTAL_FRAMES) * 100}%`;
                 }
 
-                // Draw first frame immediately as soon as it loads — canvas is ready
-                if (i === 1 && canvas && ctx) {
-                    resizeCanvas();
-                    drawImageProp(ctx, img);
-                    // Apply initial color filter based on active chip
-                    const activeCard = document.querySelector(".showroom-color-card.active");
-                    const initColorKey = activeCard ? activeCard.getAttribute("data-color") : "pure-grey";
-                    const initConfig = colorFilters[initColorKey];
-                    if (initConfig) {
-                        let f = initConfig.filter;
-                        if (initColorKey === "dehradun-dew") {
-                            f = "sepia(0.4) hue-rotate(90deg) saturate(0.6) brightness(1.05)";
-                        } else {
-                            f = f.replace("grayscale(1) ", "");
+                    // Draw first frame immediately as soon as it loads — canvas is ready
+                    if (i === 1 && canvas && ctx) {
+                        resizeCanvas();
+                        drawImageProp(ctx, img);
+                        // Apply initial color filter based on active chip
+                        const activeCard = document.querySelector(".showroom-color-card.active");
+                        const initColorKey = activeCard ? activeCard.getAttribute("data-color") : "pure-grey";
+                        const initConfig = colorFilters[initColorKey];
+                        if (initConfig) {
+                            let f = initConfig.filter;
+                            if (initColorKey === "dehradun-dew") {
+                                f = "sepia(0.4) hue-rotate(90deg) saturate(0.6) brightness(1.05)";
+                            } else {
+                                f = f.replace("grayscale(1) ", "");
+                            }
+                            canvas.style.filter = f;
                         }
-                        canvas.style.filter = f;
                     }
-                    // Fade out loader once first frame is rendered
-                    if (loaderElement) loaderElement.classList.add("fade-out");
-                }
 
                 // Determine current frame index based on scroll position
                 const heroSection = document.getElementById("hero-scroll");
@@ -149,6 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mobileMenuToggle.addEventListener("click", () => {
             mobileMenuToggle.classList.toggle("active");
             mainNav.classList.toggle("active");
+            document.body.classList.toggle("menu-open");
         });
 
         const navLinks = document.querySelectorAll(".main-nav a");
@@ -156,6 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
             link.addEventListener("click", () => {
                 mobileMenuToggle.classList.remove("active");
                 mainNav.classList.remove("active");
+                document.body.classList.remove("menu-open");
             });
         });
     }
@@ -212,12 +218,25 @@ document.addEventListener("DOMContentLoaded", () => {
         context.drawImage(img, cx2, cy2, cw, ch, 0, 0, canvasWidth, canvasHeight);
     }
 
+    let lastWidth = window.innerWidth;
+
     // Resize canvas to match screen aspect ratio
     function resizeCanvas() {
         if (!canvas) return;
-        canvas.width = canvas.parentElement.clientWidth;
-        canvas.height = canvas.parentElement.clientHeight;
+        const currentWidth = window.innerWidth;
+        // Avoid resizing canvas on mobile vertical scroll when address bar toggles height
+        if (currentWidth === lastWidth && canvas.width > 0) return;
+        lastWidth = currentWidth;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = canvas.parentElement.clientWidth * dpr;
+        canvas.height = canvas.parentElement.clientHeight * dpr;
         
+        if (ctx) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+        }
+
         // Initial drawing of first frame
         if (preloadedImages[0]) {
             drawImageProp(ctx, preloadedImages[0]);
